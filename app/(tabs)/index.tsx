@@ -1,11 +1,11 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import React, { useState, useRef } from "react";
+import React, { useRef, useState } from "react";
 import { Button, Text, View } from "react-native";
 
 export default function HomeScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [barcode, setBarcode] = useState<string | null>(null);
-  const lastScanned = useRef<string | null>(null);
+  const scanBuffer = useRef<string[]>([]); // 直近のスキャン値
   const scanning = useRef(false);
 
   if (!permission) return <Text>カメラの許可を確認中...</Text>;
@@ -23,25 +23,52 @@ export default function HomeScreen() {
       <CameraView
         style={{ flex: 1 }}
         barcodeScannerSettings={{
-          barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "code93", "itf14"],
+          barcodeTypes: [
+            "ean13",
+            "ean8",
+            "upc_a",
+            "upc_e",
+            "code128",
+            "code39",
+            "code93",
+            "itf14",
+          ],
         }}
         onBarcodeScanned={({ data, type }) => {
           const value = `${type}: ${data}`;
           if (scanning.current) return; // 連続スキャン防止
-          if (lastScanned.current === value) return; // 重複防止
-          setBarcode(value);
-          lastScanned.current = value;
-          scanning.current = true;
-          console.log("スキャン結果:", value);
-          setTimeout(() => {
-            console.log("スキャン無効化");
-            scanning.current = false;
-          }, 1000); // 1秒間スキャン無効
+          // バッファに追加（最大3件）
+          scanBuffer.current.push(value);
+          if (scanBuffer.current.length > 3) scanBuffer.current.shift();
+          // 3回連続で同じ値なら確定
+          if (
+            scanBuffer.current.length === 3 &&
+            scanBuffer.current.every((v) => v === value)
+          ) {
+            setBarcode(value);
+            scanBuffer.current = [];
+            scanning.current = true;
+            setTimeout(() => {
+              scanning.current = false;
+            }, 1000); // 1秒間スキャン無効
+          }
         }}
       />
       {barcode && (
-        <View style={{ position: "absolute", bottom: 40, left: 0, right: 0, alignItems: "center" }}>
-          <Text style={{ backgroundColor: "white", padding: 10, borderRadius: 8 }}>スキャン結果: {barcode}</Text>
+        <View
+          style={{
+            position: "absolute",
+            bottom: 40,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <Text
+            style={{ backgroundColor: "white", padding: 10, borderRadius: 8 }}
+          >
+            スキャン結果: {barcode}
+          </Text>
         </View>
       )}
     </View>
