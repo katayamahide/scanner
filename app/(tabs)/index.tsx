@@ -1,23 +1,23 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import React, { useRef, useState } from "react";
-import { Button, Text, View } from "react-native";
+import { Button, ScrollView, Text, View } from "react-native";
 
 export default function HomeScreen() {
   const [permission, requestPermission] = useCameraPermissions();
-  const [barcodeList, setBarcodeList] = useState<string[]>([]); // スキャン履歴
-  const [pendingBarcode, setPendingBarcode] = useState<string | null>(null); // OK待ちの値
-  const scanBuffer = useRef<string[]>([]); // 直近のスキャン値
+  const [barcodeList, setBarcodeList] = useState<{ value: string; type: string; timestamp: string }[]>([]); // Scan history
+  const [pendingBarcode, setPendingBarcode] = useState<{ value: string; type: string } | null>(null); // Pending scan
+  const scanBuffer = useRef<string[]>([]); // Recent scan values (data only)
   const scanning = useRef(false);
 
-  if (!permission) return <Text>カメラの許可を確認中...</Text>;
-  if (!permission.granted) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>カメラへのアクセスが許可されていません</Text>
-        <Button title="許可をリクエスト" onPress={requestPermission} />
-      </View>
-    );
-  }
+if (!permission) return <Text>Checking camera permission...</Text>;
+if (!permission.granted) {
+  return (
+    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <Text>Camera access is not granted.</Text>
+      <Button title="Request permission" onPress={requestPermission} />
+    </View>
+  );
+}
 
   return (
     <View style={{ flex: 1 }}>
@@ -38,22 +38,21 @@ export default function HomeScreen() {
           }}
           onBarcodeScanned={({ data, type }) => {
             if (scanning.current) return; // OK待ち中は無視
-            const value = `${type}: ${data}`;
-            // バッファに追加（最大3件）
-            scanBuffer.current.push(value);
+            // バッファにdataのみ追加（最大3件）
+            scanBuffer.current.push(data);
             if (scanBuffer.current.length > 3) scanBuffer.current.shift();
-            // 3回連続で同じ値なら確定
+            // 3回連続で同じdataなら確定
             if (
               scanBuffer.current.length === 3 &&
-              scanBuffer.current.every((v) => v === value)
+              scanBuffer.current.every((v) => v === data)
             ) {
-              setPendingBarcode(value); // 一時表示
+              setPendingBarcode({ value: data, type }); // 一時表示
               scanBuffer.current = [];
               scanning.current = true; // OK待ち中はスキャン停止
             }
           }}
         />
-        {/* スキャンターゲット枠 */}
+        {/* Scan target frame */}
         <View
           pointerEvents="none"
           style={{
@@ -78,7 +77,7 @@ export default function HomeScreen() {
           />
         </View>
       </View>
-      {/* OK待ちのバーコードがあればダイアログ風に表示 */}
+      {/* Show dialog if there is a pending barcode */}
       {pendingBarcode && (
         <View
           style={{
@@ -103,30 +102,38 @@ export default function HomeScreen() {
             }}
           >
             <Text style={{ fontWeight: "bold", marginBottom: 8 }}>
-              スキャン結果
+              Scan Result
             </Text>
             <Text style={{ fontSize: 16, marginBottom: 12 }}>
-              {pendingBarcode}
+              {pendingBarcode.value}
             </Text>
+            <Text style={{ fontSize: 12, color: "#888", marginBottom: 8 }}>{pendingBarcode.type}</Text>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Button
                 title="OK"
                 onPress={() => {
-                  setBarcodeList((prev) => [pendingBarcode, ...prev]);
+                  const now = new Date();
+                  const timestamp = `${now.getFullYear()}/${(now.getMonth()+1).toString().padStart(2,"0")}/${now.getDate().toString().padStart(2,"0")} ${now.getHours().toString().padStart(2,"0")}:${now.getMinutes().toString().padStart(2,"0")}:${now.getSeconds().toString().padStart(2,"0")}`;
+                  if (pendingBarcode) {
+                    setBarcodeList((prev) => [
+                      { value: pendingBarcode.value, type: pendingBarcode.type, timestamp },
+                      ...prev,
+                    ]);
+                  }
                   setPendingBarcode(null);
                   setTimeout(() => {
                     scanning.current = false;
-                  }, 300); // OK後に少し待ってからスキャン再開
+                  }, 300); // Resume scan after OK
                 }}
               />
               <Button
-                title="キャンセル"
+                title="Cancel"
                 color="#888"
                 onPress={() => {
                   setPendingBarcode(null);
                   setTimeout(() => {
                     scanning.current = false;
-                  }, 300); // キャンセル後もスキャン再開
+                  }, 300); // Resume scan after cancel
                 }}
               />
             </View>
@@ -134,7 +141,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* スキャン履歴リスト */}
+      {/* Scan history list */}
       {barcodeList.length > 0 && (
         <View
           style={{
@@ -155,28 +162,49 @@ export default function HomeScreen() {
               width: "100%",
             }}
           >
-            <Text style={{ fontWeight: "bold", marginBottom: 4 }}>
-              スキャン履歴
-            </Text>
-            {barcodeList.slice(0, 5).map((item, idx) => (
-              <View
-                key={idx}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 2,
-                }}
-              >
-                <Text style={{ fontSize: 14, flex: 1 }}>{item}</Text>
-                <Button
-                  title="削除"
-                  color="#d32f2f"
-                  onPress={() => {
-                    setBarcodeList((prev) => prev.filter((_, i) => i !== idx));
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 4,
+              }}
+            >
+              <Text style={{ fontWeight: "bold", flex: 1 }}>Scan History</Text>
+              <Button
+                title="Clear All"
+                color="#1976d2"
+                onPress={() => setBarcodeList([])}
+              />
+            </View>
+            <ScrollView style={{ maxHeight: 180 }}>
+              {barcodeList.map((item, idx) => (
+                <View
+                  key={idx}
+                  style={{
+                    backgroundColor: idx % 2 === 0 ? "#f8f8f8" : "#fff",
+                    borderRadius: 6,
+                    marginBottom: 4,
+                    paddingVertical: 4,
+                    paddingHorizontal: 4,
                   }}
-                />
-              </View>
-            ))}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={{ fontSize: 14, flex: 1 }}>{item.value}</Text>
+                  <Button
+                    title="Delete"
+                    color="#d32f2f"
+                    onPress={() => {
+                      setBarcodeList((prev) => prev.filter((_, i) => i !== idx));
+                    }}
+                  />
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 2 }}>
+                  <Text style={{ fontSize: 11, color: "#888", marginRight: 8 }}>{item.timestamp}</Text>
+                  <Text style={{ fontSize: 11, color: "#888" }}>{item.type}</Text>
+                </View>
+                </View>
+              ))}
+            </ScrollView>
           </View>
         </View>
       )}
