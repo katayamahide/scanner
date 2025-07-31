@@ -1,6 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
+
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, ScrollView, Text, View } from "react-native";
 
@@ -220,9 +223,38 @@ export default function HomeScreen() {
                 flexDirection: "row",
                 alignItems: "center",
                 marginBottom: 4,
+                gap: 8,
               }}
             >
               <Text style={{ fontWeight: "bold", flex: 1 }}>Scan History</Text>
+              <Button
+                title="Export CSV"
+                color="#388e3c"
+                onPress={async () => {
+                  try {
+                    const header = "No.,Value,Type,Timestamp";
+                    const rows = barcodeList.map(
+                      (item, idx) =>
+                        `${barcodeList.length - idx},"${item.value.replace(
+                          /"/g,
+                          '""'
+                        )}",${item.type},${item.timestamp}`
+                    );
+                    const csv = [header, ...rows].join("\n");
+                    const fileUri =
+                      FileSystem.cacheDirectory + "scan_history.csv";
+                    await FileSystem.writeAsStringAsync(fileUri, csv, {
+                      encoding: FileSystem.EncodingType.UTF8,
+                    });
+                    await Sharing.shareAsync(fileUri, {
+                      mimeType: "text/csv",
+                      dialogTitle: "Share scan_history.csv",
+                    });
+                  } catch {
+                    Alert.alert("Error", "Failed to export CSV file.");
+                  }
+                }}
+              />
               <Button
                 title="Clear All"
                 color="#1976d2"
