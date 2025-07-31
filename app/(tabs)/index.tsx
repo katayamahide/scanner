@@ -1,57 +1,90 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import React, { useRef, useState } from "react";
-import { Button, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Button, ScrollView, Text, View } from "react-native";
+
+const STORAGE_KEY = "barcodeList";
 
 export default function HomeScreen() {
+  const isFocused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
-  const [barcodeList, setBarcodeList] = useState<{ value: string; type: string; timestamp: string }[]>([]); // Scan history
-  const [pendingBarcode, setPendingBarcode] = useState<{ value: string; type: string } | null>(null); // Pending scan
+  const [barcodeList, setBarcodeList] = useState<
+    { value: string; type: string; timestamp: string }[]
+  >([]); // Scan history (persistent)
+  // Load scan history from AsyncStorage on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const json = await AsyncStorage.getItem(STORAGE_KEY);
+        if (json) {
+          setBarcodeList(JSON.parse(json));
+        }
+      } catch {
+        // ignore
+      }
+    })();
+  }, []);
+
+  // Save scan history to AsyncStorage whenever it changes
+  useEffect(() => {
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(barcodeList)).catch(
+      () => {}
+    );
+  }, [barcodeList]);
+  const [pendingBarcode, setPendingBarcode] = useState<{
+    value: string;
+    type: string;
+  } | null>(null); // Pending scan
   const scanBuffer = useRef<string[]>([]); // Recent scan values (data only)
   const scanning = useRef(false);
 
-if (!permission) return <Text>Checking camera permission...</Text>;
-if (!permission.granted) {
-  return (
-    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-      <Text>Camera access is not granted.</Text>
-      <Button title="Request permission" onPress={requestPermission} />
-    </View>
-  );
-}
+  // Camera permission check and request UI
+  if (!permission) return <Text>Checking camera permission...</Text>;
+  if (!permission.granted) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>Camera access is not granted.</Text>
+        <Button title="Request permission" onPress={requestPermission} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <CameraView
-          style={{ flex: 1 }}
-          barcodeScannerSettings={{
-            barcodeTypes: [
-              "ean13",
-              "ean8",
-              "upc_a",
-              "upc_e",
-              "code128",
-              "code39",
-              "code93",
-              "itf14",
-            ],
-          }}
-          onBarcodeScanned={({ data, type }) => {
-            if (scanning.current) return; // OK待ち中は無視
-            // バッファにdataのみ追加（最大3件）
-            scanBuffer.current.push(data);
-            if (scanBuffer.current.length > 3) scanBuffer.current.shift();
-            // 3回連続で同じdataなら確定
-            if (
-              scanBuffer.current.length === 3 &&
-              scanBuffer.current.every((v) => v === data)
-            ) {
-              setPendingBarcode({ value: data, type }); // 一時表示
-              scanBuffer.current = [];
-              scanning.current = true; // OK待ち中はスキャン停止
-            }
-          }}
-        />
+        {isFocused && (
+          <CameraView
+            style={{ flex: 1 }}
+            barcodeScannerSettings={{
+              barcodeTypes: [
+                "ean13",
+                "ean8",
+                "upc_a",
+                "upc_e",
+                "code128",
+                "code39",
+                "code93",
+                "itf14",
+              ],
+            }}
+            onBarcodeScanned={({ data, type }) => {
+              if (scanning.current) return; // Ignore while waiting for OK
+              // Add only data to buffer (max 3 items)
+              scanBuffer.current.push(data);
+              if (scanBuffer.current.length > 3) scanBuffer.current.shift();
+              // Confirm if the same data is scanned 3 times in a row
+              if (
+                scanBuffer.current.length === 3 &&
+                scanBuffer.current.every((v) => v === data)
+              ) {
+                setPendingBarcode({ value: data, type }); // Show temporarily
+                scanBuffer.current = [];
+                scanning.current = true; // Stop scanning while waiting for OK
+              }
+            }}
+          />
+        )}
         {/* Scan target frame */}
         <View
           pointerEvents="none"
@@ -107,23 +140,43 @@ if (!permission.granted) {
             <Text style={{ fontSize: 16, marginBottom: 12 }}>
               {pendingBarcode.value}
             </Text>
-            <Text style={{ fontSize: 12, color: "#888", marginBottom: 8 }}>{pendingBarcode.type}</Text>
+            <Text style={{ fontSize: 12, color: "#888", marginBottom: 8 }}>
+              {pendingBarcode.type}
+            </Text>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Button
                 title="OK"
                 onPress={() => {
                   const now = new Date();
-                  const timestamp = `${now.getFullYear()}/${(now.getMonth()+1).toString().padStart(2,"0")}/${now.getDate().toString().padStart(2,"0")} ${now.getHours().toString().padStart(2,"0")}:${now.getMinutes().toString().padStart(2,"0")}:${now.getSeconds().toString().padStart(2,"0")}`;
+                  const timestamp = `${now.getFullYear()}/${(now.getMonth() + 1)
+                    .toString()
+                    .padStart(2, "0")}/${now
+                    .getDate()
+                    .toString()
+                    .padStart(2, "0")} ${now
+                    .getHours()
+                    .toString()
+                    .padStart(2, "0")}:${now
+                    .getMinutes()
+                    .toString()
+                    .padStart(2, "0")}:${now
+                    .getSeconds()
+                    .toString()
+                    .padStart(2, "0")}`;
                   if (pendingBarcode) {
                     setBarcodeList((prev) => [
-                      { value: pendingBarcode.value, type: pendingBarcode.type, timestamp },
+                      {
+                        value: pendingBarcode.value,
+                        type: pendingBarcode.type,
+                        timestamp,
+                      },
                       ...prev,
                     ]);
                   }
                   setPendingBarcode(null);
                   setTimeout(() => {
                     scanning.current = false;
-                  }, 300); // Resume scan after OK
+                  }, 300); // Resume scanning after OK
                 }}
               />
               <Button
@@ -133,7 +186,7 @@ if (!permission.granted) {
                   setPendingBarcode(null);
                   setTimeout(() => {
                     scanning.current = false;
-                  }, 300); // Resume scan after cancel
+                  }, 300); // Resume scanning after cancel
                 }}
               />
             </View>
@@ -173,7 +226,20 @@ if (!permission.granted) {
               <Button
                 title="Clear All"
                 color="#1976d2"
-                onPress={() => setBarcodeList([])}
+                onPress={() => {
+                  Alert.alert(
+                    "Clear all history?",
+                    "Are you sure you want to delete all scan history?",
+                    [
+                      { text: "Cancel", style: "cancel" },
+                      {
+                        text: "OK",
+                        style: "destructive",
+                        onPress: () => setBarcodeList([]),
+                      },
+                    ]
+                  );
+                }}
               />
             </View>
             <ScrollView style={{ maxHeight: 180 }}>
@@ -189,19 +255,38 @@ if (!permission.granted) {
                   }}
                 >
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={{ fontSize: 14, flex: 1 }}>{item.value}</Text>
-                  <Button
-                    title="Delete"
-                    color="#d32f2f"
-                    onPress={() => {
-                      setBarcodeList((prev) => prev.filter((_, i) => i !== idx));
+                    <Text style={{ fontSize: 14, flex: 1 }}>{item.value}</Text>
+                    <Button
+                      title="Delete"
+                      color="#d32f2f"
+                      onPress={() => {
+                        setBarcodeList((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        );
+                      }}
+                    />
+                  </View>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      marginLeft: 2,
                     }}
-                  />
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 2 }}>
-                  <Text style={{ fontSize: 11, color: "#888", marginRight: 8 }}>{item.timestamp}</Text>
-                  <Text style={{ fontSize: 11, color: "#888" }}>{item.type}</Text>
-                </View>
+                  >
+                    <Text
+                      style={{ fontSize: 11, color: "#888", marginRight: 8 }}
+                    >
+                      {barcodeList.length - idx}
+                    </Text>
+                    <Text
+                      style={{ fontSize: 11, color: "#888", marginRight: 8 }}
+                    >
+                      {item.timestamp}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: "#888" }}>
+                      {item.type}
+                    </Text>
+                  </View>
                 </View>
               ))}
             </ScrollView>
