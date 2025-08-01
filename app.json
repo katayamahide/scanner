@@ -13,6 +13,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "jp.officeohata.jbarcodescanner",
+      "permissions": ["CAMERA"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -38,6 +40,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4e1642c3-8ae0-40bf-bcbd-af8cd3f8bfec"
+      }
     }
   }
 }
