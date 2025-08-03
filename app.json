@@ -3,7 +3,7 @@
     "name": "J Barcode Scanner",
     "slug": "j-barcode-scanner",
     "description": "JANコードなど各種バーコードを素早く読み取り、履歴やCSVエクスポートもできるシンプルなスキャナーアプリです。",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "scanner",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "jp.officeohata.jbarcodescanner",
+      "versionCode": 2,
       "permissions": ["CAMERA"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",

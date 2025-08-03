@@ -1,50 +1,68 @@
-# Welcome to your Expo app 👋
+# J Barcode Scanner
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## 1. App Information, Icon, Splash
 
-## Get started
+- App Name: J Barcode Scanner
+- Description: A simple scanner app for quickly reading JAN and other barcodes, managing scan history, and exporting to CSV.
+- Icon: assets/images/icon.png
+- Splash Image: assets/images/splash-icon.png
 
-1. Install dependencies
+## 2. Permissions
 
-   ```bash
-   npm install
-   ```
+- Uses the camera. Android permission `CAMERA` is explicitly declared.
 
-2. Start the app
+## 3. Privacy Policy
 
-   ```bash
-   npx expo start
-   ```
+J Barcode Scanner does not collect, store, or transmit any personal information.
+This app only uses the camera function, and all barcode data is managed locally on the device.
+No data is shared with third parties.
 
-In the output, you'll find options to open the app in a
+## 4. Terms of Use
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+This app provides barcode scanning, history management, and CSV export features for JAN and other barcodes.
+Users are responsible for using this app at their own risk.
+The developer assumes no responsibility for any damages resulting from the use of this app.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 5. OSS Licenses
 
-## Get a fresh project
+This app uses the following open source packages:
 
-When you're ready, run:
+| Package                                   | License    |
+| ----------------------------------------- | ---------- |
+| expo                                      | MIT        |
+| react                                     | MIT        |
+| react-native                              | MIT        |
+| expo-camera                               | MIT        |
+| expo-file-system                          | MIT        |
+| expo-sharing                              | MIT        |
+| @react-native-async-storage/async-storage | MIT        |
+| expo-router                               | MIT        |
+| expo-splash-screen                        | MIT        |
+| @expo/vector-icons                        | MIT        |
+| @react-navigation/bottom-tabs             | MIT        |
+| @react-navigation/elements                | MIT        |
+| @react-navigation/native                  | MIT        |
+| expo-blur                                 | MIT        |
+| expo-constants                            | MIT        |
+| expo-font                                 | MIT        |
+| expo-haptics                              | MIT        |
+| expo-image                                | MIT        |
+| expo-linking                              | MIT        |
+| expo-status-bar                           | MIT        |
+| expo-symbols                              | MIT        |
+| expo-system-ui                            | MIT        |
+| expo-web-browser                          | MIT        |
+| react-dom                                 | MIT        |
+| react-native-gesture-handler              | MIT        |
+| react-native-reanimated                   | MIT        |
+| react-native-safe-area-context            | MIT        |
+| react-native-screens                      | MIT        |
+| react-native-web                          | MIT        |
+| react-native-webview                      | MIT        |
+| @babel/core                               | MIT        |
+| @types/react                              | MIT        |
+| eslint                                    | MIT        |
+| eslint-config-expo                        | MIT        |
+| typescript                                | Apache-2.0 |
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+_For details, see each package's repository or npm page._
